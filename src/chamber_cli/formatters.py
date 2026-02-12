@@ -66,3 +66,44 @@ def success(message: str, json_mode: bool = False) -> None:
         console.print_json(json.dumps({"status": "ok", "message": message}))
     else:
         console.print(f"[bold green]{message}[/bold green]")
+
+
+# --- Visual formatters for GPU utilization ---
+
+_BAR_CHARS = " ▏▎▍▌▋▊▉█"
+
+
+def bar_chart(value: float, max_value: float, width: int = 20) -> str:
+    """ASCII bar chart: ████████░░░░ style."""
+    if max_value <= 0:
+        return "░" * width
+    ratio = min(max(value / max_value, 0.0), 1.0)
+    filled = ratio * width
+    full_blocks = int(filled)
+    remainder = filled - full_blocks
+    partial_idx = int(remainder * (len(_BAR_CHARS) - 1))
+    bar = "█" * full_blocks
+    if full_blocks < width:
+        bar += _BAR_CHARS[partial_idx]
+        bar += "░" * (width - full_blocks - 1)
+    return bar
+
+
+def sparkline(values: list[float]) -> str:
+    """Render a sparkline from a list of values: ▁▂▃▅▇█▆▃▁."""
+    if not values:
+        return ""
+    sparks = "▁▂▃▄▅▆▇█"
+    lo = min(values)
+    hi = max(values)
+    rng = hi - lo if hi != lo else 1.0
+    return "".join(sparks[min(int((v - lo) / rng * (len(sparks) - 1)), len(sparks) - 1)] for v in values)
+
+
+def pct_color(pct: float) -> str:
+    """Return a Rich color tag based on percentage thresholds."""
+    if pct >= 90:
+        return "red"
+    elif pct >= 70:
+        return "yellow"
+    return "green"

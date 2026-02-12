@@ -9,7 +9,7 @@ import typer
 from chamber_cli.auth import guard, confirm_destructive
 from chamber_cli.client import ChamberClient, ChamberAPIError, run_async
 from chamber_cli.config import Role
-from chamber_cli.formatters import error, output, success
+from chamber_cli.formatters import error, output, success, bar_chart, console
 
 app = typer.Typer(name="jobs", help="Manage training jobs")
 
@@ -169,6 +169,74 @@ def metrics(
     try:
         data = run_async(_run())
         output(data, json_mode=json, quiet=quiet, title=f"Metrics: {job_id}")
+    except ChamberAPIError as e:
+        error(e.code, e.message, json_mode=json)
+        raise typer.Exit(1)
+
+
+@app.command()
+def predict(
+    job_id: str = typer.Argument(help="Job ID"),
+    json: bool = typer.Option(False, "--json", help="JSON output"),
+) -> None:
+    """Predict job duration / ETA using the duration prediction API."""
+    guard(Role.observer)
+
+    async def _run() -> dict:
+        client = ChamberClient()
+        try:
+            return await client.get(f"/jobs/{job_id}/predict")
+        finally:
+            await client.close()
+
+    try:
+        data = run_async(_run())
+        if json:
+            output(data, json_mode=True)
+        else:
+            pct = data.get("progress_pct", 0)
+            console.print(f"\n[bold]Job Duration Prediction: {job_id}[/bold]")
+            console.print(f"  Progress:       {bar_chart(pct, 100)} {pct}%")
+            console.print(f"  Elapsed:        {data.get('elapsed', 'N/A')}")
+            console.print(f"  Predicted ETA:  [bold cyan]{data.get('eta', 'N/A')}[/bold cyan]")
+            console.print(f"  Total estimate: {data.get('predicted_total', 'N/A')}")
+            console.print(f"  Confidence:     {data.get('confidence', 'N/A')}")
+    except ChamberAPIError as e:
+        error(e.code, e.message, json_mode=json)
+        raise typer.Exit(1)
+
+
+@app.command()
+def profile(
+    job_id: str = typer.Argument(help="Job ID"),
+    json: bool = typer.Option(False, "--json", help="JSON output"),
+) -> None:
+    """Trigger a profiling session and return bottleneck analysis."""
+    guard(Role.operator)
+
+    async def _run() -> dict:
+        client = ChamberClient()
+        try:
+            return await client.post(f"/jobs/{job_id}/profile")
+        finally:
+            await client.close()
+
+    try:
+        data = run_async(_run())
+        if json:
+            output(data, json_mode=True)
+        else:
+            console.print(f"\n[bold]Profiling Report: {job_id}[/bold]")
+            console.print(f"  Status:     {data.get('status', 'N/A')}")
+            console.print(f"  Duration:   {data.get('profile_duration', 'N/A')}")
+            for b in data.get("bottlenecks", []):
+                severity = b.get("severity", "info")
+                color = {"critical": "red", "warning": "yellow"}.get(severity, "white")
+                console.print(f"  [{color}]{severity.upper()}[/{color}] {b.get('component', '?')}: {b.get('detail', '')}")
+            if data.get("suggestions"):
+                console.print("\n[bold yellow]Suggestions:[/bold yellow]")
+                for s in data["suggestions"]:
+                    console.print(f"  - {s}")
     except ChamberAPIError as e:
         error(e.code, e.message, json_mode=json)
         raise typer.Exit(1)

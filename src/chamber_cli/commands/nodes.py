@@ -46,24 +46,48 @@ def list_nodes(
 @app.command("health-check")
 def health_check(
     node: str = typer.Argument(help="Node name"),
+    deep: bool = typer.Option(False, "--deep", help="Run deep health scoring via bad-node-detector"),
     json: bool = typer.Option(False, "--json", help="JSON output"),
 ) -> None:
-    """Run detailed health check on a node."""
+    """Run detailed health check on a node. Use --deep for bad-node-detector scoring."""
     guard(Role.observer)
 
     async def _run() -> dict:
         client = ChamberClient()
         try:
+            if deep:
+                return await client.post(f"/nodes/{node}/health/deep")
             return await client.get(f"/nodes/{node}/health")
         finally:
             await client.close()
 
     try:
         data = run_async(_run())
-        output(data, json_mode=json, title=f"Health: {node}")
+        if not json and deep:
+            _render_deep_health(data)
+        else:
+            output(data, json_mode=json, title=f"Health: {node}")
     except ChamberAPIError as e:
         error(e.code, e.message, json_mode=json)
         raise typer.Exit(1)
+
+
+def _render_deep_health(data: dict) -> None:
+    """Render deep health check results with bar charts."""
+    from chamber_cli.formatters import console, bar_chart
+    node = data.get("node", "unknown")
+    score = data.get("health_score", 0)
+    console.print(f"\n[bold]Deep Health Report: {node}[/bold]")
+    console.print(f"Overall Score: {bar_chart(score, 100)} {score}/100")
+    for check in data.get("checks", []):
+        name = check.get("name", "?")
+        val = check.get("score", 0)
+        status = "[green]PASS[/green]" if check.get("passed", True) else "[red]FAIL[/red]"
+        console.print(f"  {name:.<30} {bar_chart(val, 100)} {val}/100 {status}")
+    if data.get("recommendations"):
+        console.print("\n[bold yellow]Recommendations:[/bold yellow]")
+        for rec in data["recommendations"]:
+            console.print(f"  - {rec}")
 
 
 @app.command()
