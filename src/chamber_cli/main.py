@@ -16,7 +16,7 @@ from chamber_cli.formatters import error as fmt_error, success
 from chamber_cli.commands import (
     jobs, gpus, nodes, costs, capacity, templates, teams,
     ray, shell, diagnose, benchmark, migrate, audit,
-    doctor, report, compare, init,
+    doctor, report, compare, init, optimize, simulate, export,
 )
 
 app = typer.Typer(
@@ -53,6 +53,9 @@ app.command("benchmark")(benchmark.benchmark)
 app.command("migrate")(migrate.migrate)
 app.command("compare")(compare.compare)
 app.command("init")(init.init)
+app.command("optimize")(optimize.optimize)
+app.command("simulate")(simulate.simulate)
+app.add_typer(export.app, name="export", help="Export reports as PDF, CSV, or HTML")
 
 
 # Config commands

@@ -36,7 +36,7 @@ class TestShell:
     def test_shell_version(self, runner):
         result = runner.invoke(app, ["shell", "start"], input="version\nexit\n")
         assert result.exit_code == 0
-        assert "0.4.0" in result.output
+        assert "0.5.0" in result.output
 
     def test_shell_empty_line(self, runner):
         """Empty lines should be skipped."""

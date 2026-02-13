@@ -30,7 +30,7 @@ class ChamberClient:
             "Authorization": f"Bearer {self.config.api_key}",
             "X-Org-ID": self.config.org_id,
             "Content-Type": "application/json",
-            "User-Agent": "chamber-cli/0.4.0",
+            "User-Agent": "chamber-cli/0.5.0",
         }
 
     async def _get_client(self) -> httpx.AsyncClient:

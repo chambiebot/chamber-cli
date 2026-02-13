@@ -25,7 +25,7 @@ class TestMainCLI:
     def test_version(self, runner):
         result = runner.invoke(app, ["version"])
         assert result.exit_code == 0
-        assert "0.4.0" in result.output
+        assert "0.5.0" in result.output
 
     def test_no_args_shows_help(self, runner):
         result = runner.invoke(app, [])

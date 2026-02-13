@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from typing import Optional
 
 import typer
@@ -14,6 +15,18 @@ from chamber_cli.formatters import error, output, success, bar_chart, console
 app = typer.Typer(name="jobs", help="Manage training jobs")
 
 
+def _watch_loop(fetch_fn, interval: int = 5) -> None:
+    """Run fetch_fn in a loop, clearing screen between refreshes."""
+    try:
+        while True:
+            console.clear()
+            console.print(f"[dim]Live dashboard — refreshing every {interval}s (Ctrl+C to stop)[/dim]\n")
+            fetch_fn()
+            time.sleep(interval)
+    except KeyboardInterrupt:
+        console.print("\n[dim]Watch stopped.[/dim]")
+
+
 @app.command("list")
 def list_jobs(
     team: Optional[str] = typer.Option(None, help="Filter by team"),
@@ -21,8 +34,13 @@ def list_jobs(
     gpu_type: Optional[str] = typer.Option(None, "--gpu-type", help="Filter by GPU type"),
     json: bool = typer.Option(False, "--json", help="JSON output"),
     quiet: bool = typer.Option(False, "--quiet", help="Minimal output"),
+    watch: bool = typer.Option(False, "--watch", "-w", help="Live-updating dashboard (refresh every 5s)"),
+    interval: int = typer.Option(5, "--interval", help="Watch refresh interval in seconds"),
 ) -> None:
-    """List training jobs."""
+    """List training jobs.
+
+    Use --watch for a live-updating terminal dashboard.
+    """
     guard(Role.observer)
     params: dict[str, str] = {}
     if team:
@@ -39,7 +57,7 @@ def list_jobs(
         finally:
             await client.close()
 
-    try:
+    def _fetch_and_display() -> None:
         data = run_async(_run())
         output(
             data.get("jobs", []),
@@ -48,6 +66,12 @@ def list_jobs(
             title="Training Jobs",
             columns=["id", "name", "status", "team", "gpu_type", "gpus", "runtime"],
         )
+
+    try:
+        if watch:
+            _watch_loop(_fetch_and_display, interval)
+        else:
+            _fetch_and_display()
     except ChamberAPIError as e:
         error(e.code, e.message, json_mode=json)
         raise typer.Exit(1)
