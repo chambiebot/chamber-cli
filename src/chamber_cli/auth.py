@@ -19,7 +19,7 @@ class PermissionError(Exception):
 
 
 class AuthError(Exception):
-    def __init__(self, msg: str = "Not authenticated. Run: chamber config set-key <key>"):
+    def __init__(self, msg: str = "Not authenticated. Run: chamber init"):
         super().__init__(msg)
 
 
