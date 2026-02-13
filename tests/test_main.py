@@ -22,7 +22,7 @@ class TestMainCLI:
     def test_version(self, runner):
         result = runner.invoke(app, ["version"])
         assert result.exit_code == 0
-        assert "0.2.0" in result.output
+        assert "0.3.0" in result.output
 
     def test_no_args_shows_help(self, runner):
         result = runner.invoke(app, [])
@@ -30,6 +30,10 @@ class TestMainCLI:
         assert "jobs" in result.output
         assert "gpus" in result.output
         assert "nodes" in result.output
+        assert "diagnose" in result.output
+        assert "benchmark" in result.output
+        assert "migrate" in result.output
+        assert "audit" in result.output
 
     def test_config_show(self, runner, patch_config):
         result = runner.invoke(app, ["config", "show"])

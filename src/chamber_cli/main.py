@@ -13,7 +13,7 @@ from chamber_cli.auth import AuthError, PermissionError as ChamberPermError
 from chamber_cli.client import ChamberAPIError
 from chamber_cli.config import ChamberConfig, Role, get_config
 from chamber_cli.formatters import error as fmt_error, success
-from chamber_cli.commands import jobs, gpus, nodes, costs, capacity, templates, teams, ray, shell
+from chamber_cli.commands import jobs, gpus, nodes, costs, capacity, templates, teams, ray, shell, diagnose, benchmark, migrate, audit
 
 app = typer.Typer(
     name="chamber",
@@ -31,6 +31,10 @@ app.add_typer(templates.app, name="templates")
 app.add_typer(teams.app, name="teams")
 app.add_typer(ray.app, name="ray")
 app.add_typer(shell.app, name="shell")
+app.command("diagnose")(diagnose.diagnose)
+app.command("benchmark")(benchmark.benchmark)
+app.command("migrate")(migrate.migrate)
+app.add_typer(audit.app, name="audit")
 
 
 # Config commands

@@ -107,3 +107,60 @@ def pct_color(pct: float) -> str:
     elif pct >= 70:
         return "yellow"
     return "green"
+
+
+# --- Consistent JSON envelope for --json output ---
+
+def json_envelope(
+    *,
+    status: str = "ok",
+    data: Any = None,
+    errors: list[dict[str, str]] | None = None,
+    metadata: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Build a consistent JSON envelope: {status, data, errors, metadata}."""
+    return {
+        "status": status,
+        "data": data,
+        "errors": errors or [],
+        "metadata": metadata or {},
+    }
+
+
+def output_envelope(
+    data: Any,
+    *,
+    json_mode: bool = False,
+    quiet: bool = False,
+    title: str = "",
+    columns: list[str] | None = None,
+    styles: list[str] | None = None,
+    metadata: dict[str, Any] | None = None,
+) -> None:
+    """Output using consistent JSON envelope when json_mode=True, else rich table."""
+    if json_mode:
+        output_json(json_envelope(data=data, metadata=metadata))
+        return
+    output(data, json_mode=False, quiet=quiet, title=title, columns=columns, styles=styles)
+
+
+def error_envelope(code: str, message: str, json_mode: bool = False) -> None:
+    """Output error using consistent JSON envelope."""
+    if json_mode:
+        err_console.print_json(json.dumps(json_envelope(
+            status="error",
+            errors=[{"code": code, "message": message}],
+        )))
+    else:
+        err_console.print(f"[bold red]Error[/bold red] [{code}]: {message}")
+
+
+def success_envelope(message: str, data: Any = None, json_mode: bool = False, metadata: dict[str, Any] | None = None) -> None:
+    """Output success using consistent JSON envelope."""
+    if json_mode:
+        console.print_json(json.dumps(json_envelope(
+            data=data or {"message": message},
+            metadata=metadata,
+        )))
+    else:
+        console.print(f"[bold green]{message}[/bold green]")
